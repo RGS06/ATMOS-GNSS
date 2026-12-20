@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)],get=async url=>(await fetch('/'+url)).json()
+const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)],get=async url=>(await fetch('./'+(url.endsWith('.json')?url:url+'.json'))).json()
 const teal='#4fe4d0',purple='#ae9bff',gold='#ffc177',blue='#72afff',names={IISC:'Bengaluru',HYDE:'Hyderabad',LCK4:'Lucknow',SHLG:'Shillong',BANG:'Bengaluru',UDPI:'Udupi',KCHI:'Korchi',NASK:'Nashik',ATBM:'Athani',KRSO:'Karmala'}
 const refs=['IISC','HYDE','LCK4','SHLG'],titles=['Atmospheric overview','Regional estimates','Seasonal patterns','Model validation'],fmt=(v,n=2)=>Number(v).toFixed(n),pct=v=>fmt(v*100,1)+'%',unit=' <span>mm</span>',opt=(arr,val,fn=x=>x)=>arr.map(x=>'<option value="'+x+'" '+(x==val?'selected':'')+'>'+fn(x)+'</option>').join('')
 const layout={paper_bgcolor:'transparent',plot_bgcolor:'transparent',font:{family:'Segoe UI, Arial',size:11,color:'#a4b8d2'},hovermode:'x unified',hoverlabel:{bgcolor:'#0a1728',font:{color:'white'}},margin:{t:12,b:35,l:37,r:14},showlegend:false}
@@ -111,7 +111,7 @@ function seasonal(){
  plot('coverage',[{type:'bar',x:months,y,marker:{color:y.map(v=>v>=90?teal:gold)},hovertemplate:'%{y:.1f}%<extra></extra>'}],{yaxis:{range:[0,105],ticksuffix:'%',gridcolor:'#26364b',fixedrange:true}})
 }
 function validation(){
- $('tools').innerHTML='<a href="/metrics.json" download class="outline">↓ &nbsp; Metrics JSON</a>'
+ $('tools').innerHTML='<a href="./metrics.json" download class="outline">↓ &nbsp; Metrics JSON</a>'
  $('detail').innerHTML=cards()+'<div class="split"><article class="panel"><div class="row"><h2>Forecast RMSE · mm</h2>'+legend([['AI',teal],['Persistence',purple]])+'</div><div id="bars" class="plot"></div><p>Identical evaluation windows. Forecast inputs include India-calibrated PWV, lags and changes. Forecasts target subsequent regional retrievals.</p></article><article class="panel"><h2>Leave-one-station-out test</h2>'+table(['Held out','Hours','RMSE (mm)','Bias (mm)'],Object.entries(m.loso).map(([k,v])=>[k,v.n,fmt(v.rmse),fmt(v.bias)]))+'<p>Both temperature calibration and spatial training exclude the held-out site. Seen-site RMSE '+fmt(m.seen.rmse)+' mm versus '+fmt(m.unseen.rmse)+' mm unseen.</p></article><article class="panel"><h2>Rainfall · next 6 hours</h2>'+table(['Feature set','ROC AUC','Avg precision','Brier'],['weather','regional'].map((k,i)=>[i?'With regional PWV':'Weather',...['auc','ap','brier'].map(a=>fmt(m.rain[k][a],4))]))+'<p>Archive precipitation ≥2 mm · '+m.rain.test.toLocaleString()+' windows · '+pct(m.rain.rate)+' positive. Lower Brier scores indicate smaller probability errors. Independent gauge confirmation remains unavailable.</p></article><article class="panel"><h2>Delay to PWV · IISC calculator</h2>'+[['z','ZTD (mm)',1800,3000,2320],['p','Pressure (hPa)',500,1100,910],['t','Air temp (°C)',-50,65,25]].map(([id,l,min,max,v])=>'<div class="control"><label for="'+id+'">'+l+'</label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+v+'"><output id="'+id+'out"></output></div>').join('')+'<h3 class="accent" id="calc"></h3><p>Illustrative calculation at 843.7 m. Regional versus Bevis RMSE '+fmt(m.regional.rmse,3)+' vs '+fmt(m.bevis.rmse,3)+' mm. Both share NGL total delay with the reference.</p></article></div><article class="panel"><h2>Experiment design</h2><p>Fit weighted temperature on 2024 only. Train in 2025 with 25 continuous hours of history for time-series models. Score 2026 windows with no cross-year targets. Issue time follows the completed GNSS hour. Rain intervals begin at issue. No gap filling. The test period was previously examined and delivery latency remains unknown. This is retrospective research.</p></article>'
  plot('bars',['ai','persistence'].map((k,i)=>({type:'bar',name:i?'Persistence':'AI',x:['1 h','3 h','6 h'],y:[1,3,6].map(h=>m.forecast[h][k].rmse),marker:{color:i?purple:teal},text:[1,3,6].map(h=>fmt(m.forecast[h][k].rmse,3)),textposition:'outside',cliponaxis:false,hovertemplate:'%{y:.3f} mm<extra></extra>'})),{bargap:.4,yaxis:{range:[0,4.3],gridcolor:'#25354b',fixedrange:true}})
  function calc(){
@@ -134,15 +134,15 @@ async function render(reset=true){
  draw()
 }
 async function init(){
- const ready=new Promise((resolve,reject)=>{terrain.onload=resolve;terrain.onerror=reject;terrain.src='/terrain.png'})
+ const ready=new Promise((resolve,reject)=>{terrain.onload=resolve;terrain.onerror=reject;terrain.src='./terrain.png'})
  ;[m,sites,monthly,regions]=await Promise.all([get('metrics.json'),get('stations'),get('monthly'),get('regions'),ready])
  prepare()
  all('nav button').forEach((b,i)=>b.onclick=()=>{page=i;render()})
- $('links').innerHTML=Object.entries({'replay.csv':'Forecast replay','monthly.csv':'Monthly record','estimated.csv':'Hourly estimates','sites.geojson':'SoI estimated sites','metrics.json':'Validation metrics'}).map(([file,label])=>'<a download href="/'+file+'">↓ &nbsp; '+label+' · '+file.split('.')[1].toUpperCase()+'</a>').join('')
+ $('links').innerHTML=Object.entries({'replay.csv':'Forecast replay','monthly.csv':'Monthly record','estimated.csv':'Hourly estimates','sites.geojson':'SoI estimated sites','metrics.json':'Validation metrics'}).map(([file,label])=>'<a download href="./'+file+'">↓ &nbsp; '+label+' · '+file.split('.')[1].toUpperCase()+'</a>').join('')
  $('exportBtn').onclick=()=>$('modal').showModal()
  document.querySelector('.close').onclick=()=>$('modal').close()
  new ResizeObserver(draw).observe($('map'))
  await render()
 }
-init().catch(e=>{$('error').textContent='Unable to load local results. Restart serve.py and refresh.';console.error(e)})
+init().catch(e=>{$('error').textContent='Could not load the archived results. Check your connection and reload the page.';console.error(e)})
 

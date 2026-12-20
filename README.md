@@ -1,5 +1,7 @@
 # ATMOS-GNSS
 
+**[Open the live Observatory](https://rgs06.github.io/ATMOS-GNSS/)** · Explore the archived results in your browser without installing Python.
+
 ATMOS-GNSS estimates atmospheric water vapour from GNSS signal delays at four Indian reference stations. It uses the resulting precipitable water vapour (PWV) series to forecast the next 1, 3 and 6 hours and test how much information PWV adds to a rainfall classifier.
 
 The local **Observatory** replays archived predictions, compares forecast errors, maps six weather-based estimates and shows where missing observations affect seasonal comparisons. It runs offline after installation. Developed for the CORS Hackathon 2026 Climate Research Model challenge.

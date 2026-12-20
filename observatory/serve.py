@@ -15,7 +15,7 @@ files={}
 def add(name,mime,data):
     files['/'+name]=(mime,data.encode() if isinstance(data,str) else data)
 def payload(name,data):
-    add(name,'application/json',json.dumps(data,separators=(',',':'),allow_nan=False))
+    add(name+'.json','application/json',json.dumps(data,separators=(',',':'),allow_nan=False))
 add('plotly.js','text/javascript',get_plotlyjs())
 payload('stations',list(rows(P.parent/'sites.csv')))
 payload('monthly',list(rows(R/'monthly.csv')))
