@@ -1,0 +1,36 @@
+# Local inputs and model artefacts
+raw/
+data/
+hourly.csv.gz
+local_models/
+*.joblib
+*.pkl
+*.zip
+*.tar*
+*.crx*
+*.rnx*
+# Environment and access files
+.env*
+*.key
+*.pem
+*login*
+*credential*
+*secret*
+.streamlit/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+# Presentation materials
+*.pdf
+*.docx
+*.pptx
+TECHNICAL_REPORT*
+Pitch/
+screenshots/
+report_figures/
+
