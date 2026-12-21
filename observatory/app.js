@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)],get=async url=>(await fetch('./'+(url.endsWith('.json')?url:url+'.json'))).json()
 const teal='#4fe4d0',purple='#ae9bff',gold='#ffc177',blue='#72afff',names={IISC:'Bengaluru',HYDE:'Hyderabad',LCK4:'Lucknow',SHLG:'Shillong',BANG:'Bengaluru',UDPI:'Udupi',KCHI:'Korchi',NASK:'Nashik',ATBM:'Athani',KRSO:'Karmala'}
-const refs=['IISC','HYDE','LCK4','SHLG'],titles=['Atmospheric overview','Regional estimates','Seasonal patterns','Model validation'],fmt=(v,n=2)=>Number(v).toFixed(n),pct=v=>fmt(v*100,1)+'%',unit=' <span>mm</span>',opt=(arr,val,fn=x=>x)=>arr.map(x=>'<option value="'+x+'" '+(x==val?'selected':'')+'>'+fn(x)+'</option>').join('')
+const refs=['IISC','HYDE','LCK4','SHLG'],titles=['Atmospheric overview','Regional estimates','Seasonal patterns','Model validation','RINEX accuracy'],fmt=(v,n=2)=>Number(v).toFixed(n),pct=v=>fmt(v*100,1)+'%',unit=' <span>mm</span>',opt=(arr,val,fn=x=>x)=>arr.map(x=>'<option value="'+x+'" '+(x==val?'selected':'')+'>'+fn(x)+'</option>').join('')
 const layout={paper_bgcolor:'transparent',plot_bgcolor:'transparent',font:{family:'Segoe UI, Arial',size:11,color:'#a4b8d2'},hovermode:'x unified',hoverlabel:{bgcolor:'#0a1728',font:{color:'white'}},margin:{t:12,b:35,l:37,r:14},showlegend:false}
 function plot(id,traces,extra={}){
  const axis={gridcolor:'#25354b',zeroline:false,fixedrange:true,automargin:true}
@@ -25,6 +25,7 @@ function prepare(){
 }
 function resetMap(){center=page===1?[77.3,16.9]:[84.2,20.4];zoom=1;draw()}
 function draw(){
+ if(page===4)return
  if(page>1||!center||!sites)return
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return
  const a=page===1,scale=Math.min(w/(a?14:31),h/(a?15:30))*zoom
@@ -126,11 +127,13 @@ async function render(reset=true){
  $('title').textContent=titles[page]
  all('nav button').forEach((b,i)=>{b.classList.toggle('on',i===page);b.setAttribute('aria-pressed',i===page)})
  $('network').hidden=page>1;$('network').classList.toggle('regional',page===1)
+ if(page===4)$('network').hidden=true
  if(reset)resetMap()
  if(page===0)await overview(idx)
  if(page===1)region()
  if(page===2)seasonal()
  if(page===3)validation()
+ if(page===4)await accuracyView(idx)
  draw()
 }
 async function init(){
@@ -142,7 +145,39 @@ async function init(){
  $('exportBtn').onclick=()=>$('modal').showModal()
  document.querySelector('.close').onclick=()=>$('modal').close()
  new ResizeObserver(draw).observe($('map'))
+ if(location.hash==='#accuracy')page=4
  await render()
 }
 init().catch(e=>{$('error').textContent='Could not load the archived results. Check your connection and reload the page.';console.error(e)})
+
+
+async function accuracyView(idx){
+ const data=await get('precision.json')
+ if(idx!==epoch)return
+ $('tools').innerHTML='<select id="windowDay" aria-label="Comparison period"><option>All three days</option><option>27 Oct</option><option>28 Oct</option><option>29 Oct</option></select>'
+ function refresh(){
+  const i=$('windowDay').selectedIndex
+  const d=i?data.days[i-1]:data.all, days=i?[d]:data.days
+  const card=(name,a,b)=>`<article class="panel">${name}<h2 style="color:${teal};margin:12px 0">${fmt(b)} mm</h2>Original · ${fmt(a)} mm</article>`
+  $('detail').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px">
+   ${card('ZTD RMSE',d.base.rmse,d.tight.rmse)}
+   ${card('ZTD mean bias',d.base.bias,d.tight.bias)}
+   ${card('PWV RMSE',d.oldPWV.rmse,d.pwv.rmse)}
+   <article class="panel">ZTD error reduction<h2 style="margin:12px 0;color:${teal}">${(100*(1-d.tight.rmse/d.base.rmse)).toFixed(1)}%</h2>${d.n} paired epochs</article></div>
+   <article class="panel" style="margin-top:16px"><h2>IISC · Bengaluru</h2>
+   <p>Zenith total delay (mm) · October 2026 · GPS time</p>
+   <span style="color:${gold}">● Original PPP</span>　<span style="color:${teal}">● Tighter filter</span>
+   <div id="precisionPlot" style="height:315px"></div>
+   <p>Both lines are estimates from the same dual-frequency GPS observations. Breaks mark missing or excluded intervals. Errors above use Nevada Geodetic Laboratory products as the comparison.</p></article>
+   <article class="panel" style="margin-top:16px;line-height:1.65"><h2>What changed?</h2>
+   RTKLIB now allows less short-term variation in atmospheric delay. This can suppress noise and smooth real changes. The original pilot remains unchanged.
+   <p>We selected settings using 27–28 October. The 29 October comparison scored ${fmt(data.days[2].tight.rmse)} mm ZTD RMSE. That day had already appeared in the pilot. One station and three days cannot establish performance elsewhere.</p>
+   <b style="color:${gold}">10 mm ZTD RMSE goal remains open.</b> One of 790 original screened epochs lacked a matching solution. PWV uses the same weather inputs and regional temperature model.</article>`
+  const points=days.flatMap(g=>g.time.map((t,j)=>[Date.parse('2026-10-'+(g.day-273)+'T'+t+':00Z'),g.original[j],g.filtered[j]]))
+  const rows=points.flatMap((p,j)=>j&&p[0]-points[j-1][0]>300000?[[p[0]-300000,null,null],p]:[p])
+  plot('precisionPlot',['Original','Tighter'].map((name,k)=>({name,x:rows.map(p=>new Date(p[0]).toISOString().slice(0,19)),y:rows.map(p=>p[k+1]),mode:'lines',line:{color:k?teal:gold,width:2}})))
+ }
+ $('windowDay').onchange=refresh
+ refresh()
+}
 

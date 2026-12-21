@@ -32,7 +32,7 @@ payload('regions',{t:{k:sum(v)/len(v) for k,v in group.items()} for t,group in a
 for name in ['replay.csv','estimated.csv','metrics.json','monthly.csv','sites.geojson']:
     data=gzip.decompress((R/(name+'.gz')).read_bytes()) if name in ('replay.csv','estimated.csv') else (R/name).read_bytes()
     add(name,'text/csv' if name.endswith('.csv') else 'application/json',data)
-assets={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css'),'/terrain.png':('terrain.png','image/png')}
+assets={'/precision.json':('precision.json','application/json'),'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css'),'/terrain.png':('terrain.png','image/png')}
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlsplit(self.path).path
