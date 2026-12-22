@@ -172,7 +172,11 @@ async function accuracyView(idx){
    <article class="panel" style="margin-top:16px;line-height:1.65"><h2>What changed?</h2>
    RTKLIB now allows less short-term variation in atmospheric delay. This can suppress noise and smooth real changes. The original pilot remains unchanged.
    <p>We selected settings using 27–28 October. The 29 October comparison scored ${fmt(data.days[2].tight.rmse)} mm ZTD RMSE. That day had already appeared in the pilot. One station and three days cannot establish performance elsewhere.</p>
-   <b style="color:${gold}">10 mm ZTD RMSE goal remains open.</b> One of 790 original screened epochs lacked a matching solution. PWV uses the same weather inputs and regional temperature model.</article>`
+   <b style="color:${gold}">10 mm ZTD RMSE goal remains open.</b> One of 790 original screened epochs lacked a matching solution. PWV uses the same weather inputs and regional temperature model.</article>
+   <article class="panel" style="margin-top:16px;line-height:1.65"><h2>Separate three-station study · 2026</h2>
+   <p>Using Ginan and historical station offsets, offline ZTD RMSE fell from 12.59 to 7.68 mm across 16,982 comparisons with NGL. Daily RMSE was below 10 mm on 50 of 60 station-days, including 7 of 15 in July.</p>
+   This study used four five-day windows and two historical calibrations. It is separate from the IISC filter comparison above and the forecast replay.
+   <a style="color:${teal}" href="https://github.com/RGS06/ATMOS-GNSS/blob/main/rinex/seasonal/RESULTS.md">Read the seasonal results</a></article>`
   const points=days.flatMap(g=>g.time.map((t,j)=>[Date.parse('2026-10-'+(g.day-273)+'T'+t+':00Z'),g.original[j],g.filtered[j]]))
   const rows=points.flatMap((p,j)=>j&&p[0]-points[j-1][0]>300000?[[p[0]-300000,null,null],p]:[p])
   plot('precisionPlot',['Original','Tighter'].map((name,k)=>({name,x:rows.map(p=>new Date(p[0]).toISOString().slice(0,19)),y:rows.map(p=>p[k+1]),mode:'lines',line:{color:k?teal:gold,width:2}})))

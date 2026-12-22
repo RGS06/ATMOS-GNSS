@@ -6,6 +6,12 @@ ATMOS-GNSS estimates atmospheric water vapour from GNSS signal delays at four In
 
 The local **Observatory** replays archived predictions, compares forecast errors, maps six weather-based estimates and shows where missing observations affect seasonal comparisons. It runs offline after installation. Developed for the CORS Hackathon 2026 Climate Research Model challenge.
 
+## Raw GNSS validation
+
+[Seasonal ZTD results](rinex/seasonal/RESULTS.md) cover 16,982 paired epochs at Bengaluru, Lucknow and Shillong. Historical station offsets reduced offline RMSE from **12.59 to 7.68 mm**. Daily RMSE fell below 10 mm on **50 of 60 station-days**, including 7 of 15 in July. The study used two historical fits. These delays did not feed the PWV forecasts.
+
+See the [method and checks](rinex/seasonal/README.md) for the separate Ginan study. The original RTKLIB comparison remains available in the Observatory.
+
 ## Run the Observatory
 
 Use Python 3.10. The dashboard reads the included results, so it needs only Plotly. No account or model download is required.
@@ -70,7 +76,7 @@ The original snapshot yielded 87,341 complete station-hours in 258,000 weather r
 
 ## Data and attribution
 
-- [Nevada Geodetic Laboratory](https://geodesy.unr.edu/gps_timeseries/readmes/README_trop2.txt) provides processed GNSS delays and reference values. The public replay contains regional retrievals and model outputs. Source archives and the merged training file stay local. This project does not process raw receiver RINEX.
+- [Nevada Geodetic Laboratory](https://geodesy.unr.edu/gps_timeseries/readmes/README_trop2.txt) provides processed GNSS delays and reference values. The public replay contains regional retrievals and model outputs. Source archives and the merged training file stay local. The forecast replay uses processed NGL delays. A separate RINEX pilot evaluates independently processed delays against NGL.
 - Weather by [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `weather.csv.gz` combines hourly station extracts for 1 January 2024 through 10 December 2026 UTC. Automatic model selection means the archive may mix products.
 - [Survey of India](https://cors-r2.surveyofindia.gov.in/sbc/spider-business-center) provided location metadata for BANG, UDPI, ATBM, KRSO, NASK and KCHI. The public map rounds these coordinates to two decimal places. No portal credentials or receiver files are needed.
 - [Natural Earth](https://www.naturalearthdata.com/downloads/50m-gray-earth/gray-earth-with-shaded-relief/) provides the cropped shaded relief background. Map shading represents terrain.
